@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>SplitPay — расчёты команды</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/styles.css?v=16" />
+    <script src="/static/app.js?v=15" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand-lockup" href="/" aria-label="EVOxide">
+          <img class="brand-parent-logo" src="/static/evoxide-full.webp" alt="EVOxide" width="988" height="261" />
+          <img class="brand-parent-mark" src="/static/evoxide-mark.png" alt="" width="64" height="64" aria-hidden="true" />
+        </a>
+        <nav class="main-nav" aria-label="Разделы">
+          <button class="nav-link is-active" type="button" data-page-link="dashboard">
+            <span class="nav-icon">◫</span><span>Обзор</span>
+          </button>
+          <button class="nav-link" type="button" data-page-link="works">
+            <span class="nav-icon">▤</span><span>Работы и счета</span>
+          </button>
+          <button class="nav-link" type="button" data-page-link="payouts">
+            <span class="nav-icon">↗</span><span>Выплаты</span>
+          </button>
+          <button class="nav-link" type="button" data-page-link="team">
+            <span class="nav-icon">♧</span><span>Команда и проекты</span>
+          </button>
+        </nav>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <div class="breadcrumbs"><img class="breadcrumb-mark" src="/static/splitpay-logo.svg" alt="" aria-hidden="true" width="34" height="34" /><span class="breadcrumbs-product">SplitPay</span><span class="breadcrumb-divider">/</span><strong id="current-section">Обзор</strong></div>
+          <div class="topbar-actions">
+            <button class="button button-secondary" type="button" data-open-dialog="receipt-dialog">Поступление</button>
+          <button class="button button-secondary" type="button" data-open-dialog="payout-dialog" disabled>Выплата</button>
+            <button class="button button-primary" type="button" data-open-dialog="work-dialog">＋ Новый расчёт</button>
+            <button class="icon-button" type="button" id="logout-button" aria-label="Выйти">↗</button>
+          </div>
+        </header>
+
+        <main>
+          <section class="page-section is-visible" data-page="dashboard">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">Финансы команды</p>
+                <h1>Обзор расчётов</h1>
+                <p class="page-subtitle">Поступления, начисления и выплаты по выбранному периоду.</p>
+              </div>
+              <div class="period-filter panel">
+                <label>С даты<input type="date" id="filter-from" /></label>
+                <label>По дату<input type="date" id="filter-to" /></label>
+                <label class="project-filter">Проект<select id="filter-project"><option value="">Все проекты</option></select></label>
+                <button class="button button-quiet" type="button" id="reset-filters">Сбросить</button>
+              </div>
+            </div>
+
+            <div class="summary-grid" id="summary-grid" aria-live="polite">
+              <article class="summary-card">
+                <div class="summary-label">Поступило</div>
+                <div class="summary-value" id="total-received">—</div>
+                <div class="summary-note">За выбранный период</div>
+                <span class="summary-icon icon-blue">↘</span>
+              </article>
+              <article class="summary-card">
+                <div class="summary-label">Начислено</div>
+                <div class="summary-value" id="total-accrued">—</div>
+                <div class="summary-note">По работам за период</div>
+                <span class="summary-icon icon-violet">＋</span>
+              </article>
+              <article class="summary-card">
+                <div class="summary-label">Закрыто участникам</div>
+                <div class="summary-value" id="total-paid">—</div>
+                <div class="summary-note">Поступлением ведущему и выплатами вручную</div>
+                <span class="summary-icon icon-teal">↗</span>
+              </article>
+              <article class="summary-card summary-card-total">
+                <div class="summary-label">Осталось выплатить</div>
+                <div class="summary-value" id="total-due">—</div>
+                <div class="summary-note">По начислениям за период</div>
+              </article>
+            </div>
+
+            <section class="panel table-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Расчёты с участниками</h2>
+                  <p>Начисления за период и текущие остатки по ним.</p>
+                </div>
+                <button class="text-button" type="button" data-page-link="works">Все работы <span>→</span></button>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead><tr><th>Участник</th><th>Начислено</th><th>Закрыто за период</th><th>К выплате</th><th>Статус</th></tr></thead>
+                  <tbody id="participant-summary"></tbody>
+                </table>
+                <div class="empty-state" id="participant-empty" hidden>
+                  <span class="empty-icon">◫</span>
+                  <strong>Пока нет расчётов</strong>
+                  <span>Добавьте работу и распределите сумму между участниками.</span>
+                  <button class="button button-primary" type="button" data-open-dialog="work-dialog">＋ Новый расчёт</button>
+                </div>
+              </div>
+            </section>
+            <div class="dashboard-bottom">
+              <section class="panel mini-panel">
+                <div class="panel-heading compact-heading"><div><h2>По проектам</h2><p>Суммы счетов, поступления и начисления по проектам.</p></div></div>
+                <div class="table-scroll project-overview-scroll">
+                  <table class="project-overview-table">
+                    <thead><tr><th>Проект</th><th>Сумма</th><th>Поступило</th><th>Начислено</th><th>Выплачено</th><th>К выплате</th></tr></thead>
+                    <tbody id="project-overview" class="project-overview"></tbody>
+                  </table>
+                </div>
+              </section>
+              <section class="panel mini-panel quick-panel">
+                <span class="quick-icon">⌁</span>
+                <h2>Новый расчёт команды</h2>
+                <p>Добавьте работу, укажите сумму и распределите начисления между участниками.</p>
+                <button class="button button-primary" type="button" data-open-dialog="work-dialog">＋ Создать расчёт</button>
+              </section>
+            </div>
+          </section>
+
+          <section class="page-section" data-page="payouts">
+            <div class="page-heading list-heading">
+              <div><p class="eyebrow">Реестр выплат</p><h1>Выплаты участникам</h1><p class="page-subtitle">Доступно к выплате по поступившим платежам.</p></div>
+              <button class="button button-primary" type="button" data-open-dialog="payout-dialog" disabled>＋ Записать выплату</button>
+            </div>
+            <section class="panel table-panel">
+              <div class="panel-heading"><div><h2>К выплате по участникам</h2><p>Суммы по поступившим платежам, сгруппированные по проектам.</p></div></div>
+              <div class="table-scroll">
+                <table class="payout-summary-table">
+                  <thead><tr><th>Участник</th><th>Общий остаток</th><th>По проектам</th><th>Действия</th></tr></thead>
+                  <tbody id="payout-participant-summary"></tbody>
+                </table>
+                <div class="empty-state" id="payout-summary-empty" hidden><strong>Нет начислений к выплате</strong></div>
+              </div>
+            </section>
+            <section class="panel table-panel payout-history-panel">
+              <div class="panel-heading"><div><h2>Операции выплат</h2><p>Общие суммы по участникам и проектам.</p></div></div>
+              <div class="table-scroll">
+                <table class="payout-history-table">
+                  <thead><tr><th>Дата</th><th>Участники</th><th>По проектам</th><th>Фактически выплачено</th><th class="payout-action-heading" data-tooltip="Редактировать"><span class="visually-hidden">Редактировать</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></th><th class="payout-action-heading" data-tooltip="Отменить"><span class="visually-hidden">Отменить</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></th></tr></thead>
+                  <tbody id="payout-operations-list"></tbody>
+                </table>
+                <div class="empty-state" id="payout-operations-empty" hidden><strong>Выплат пока нет</strong></div>
+              </div>
+            </section>
+          </section>
+
+          <section class="page-section" data-page="works">
+            <div class="page-heading list-heading">
+              <div><p class="eyebrow">Реестр</p><h1>Работы и счета</h1><p class="page-subtitle">«Поступление» — когда клиент оплатил. «Выплата» — когда деньги переданы участнику.</p></div>
+              <button class="button button-primary" type="button" data-open-dialog="work-dialog">＋ Новый расчёт</button>
+            </div>
+            <section class="panel table-panel">
+              <div class="panel-heading"><div><h2>Все расчёты</h2><p id="works-caption">Полный реестр работ и счетов.</p></div></div>
+              <div class="table-scroll">
+                <table class="works-table">
+                  <thead><tr><th>Работа / счёт</th><th>Проект</th><th>Дата</th><th>Сумма</th><th>Удержано</th><th>Процент</th><th>Поступило</th><th>Начислено</th><th>Закрыто</th><th>Остаток</th><th>Статус</th><th>Действия</th></tr></thead>
+                  <tbody id="works-list"></tbody>
+                </table>
+                <div class="empty-state" id="works-empty" hidden>
+                  <span class="empty-icon">▤</span><strong>Работ пока нет</strong>
+                  <span>Создайте первый расчёт, чтобы распределить оплату команды.</span>
+                  <button class="button button-primary" type="button" data-open-dialog="work-dialog">＋ Новый расчёт</button>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <section class="page-section" data-page="team">
+            <div class="page-heading list-heading">
+              <div><p class="eyebrow">Справочники</p><h1>Команда и проекты</h1></div>
+            </div>
+            <div class="management-grid">
+              <section class="panel management-panel">
+                <div class="panel-heading"><div><h2>Участники</h2></div><button class="button button-secondary button-small" type="button" data-open-dialog="participant-dialog">＋ Добавить</button></div>
+                <div id="participants-list" class="management-list"></div>
+                <div class="management-empty" id="participants-empty" hidden>Добавьте трёх участников.</div>
+              </section>
+              <section class="panel management-panel">
+                <div class="panel-heading"><div><h2>Проекты</h2></div><button class="button button-secondary button-small" type="button" data-open-dialog="project-dialog">＋ Добавить</button></div>
+                <div id="projects-list" class="management-list"></div>
+                <div class="management-empty" id="projects-empty" hidden>Добавьте первый проект.</div>
+              </section>
+            </div>
+          </section>
+        </main>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <dialog class="form-dialog" id="work-dialog">
+      <form id="work-form" class="dialog-form">
+        <div class="dialog-heading"><div><p class="eyebrow">Новая запись</p><h2>Расчёт по работе</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Закрыть">×</button></div>
+        <label>Проект<select name="project_id" required></select></label>
+        <div class="form-row"><label class="grow">Работа или счёт<input name="title" maxlength="160" required placeholder="Например, разработка сайта" /></label><label>Номер счёта<input name="reference" maxlength="100" placeholder="Необязательно" /></label></div>
+        <div class="form-row work-money-row"><label>Дата работы<input name="work_date" type="date" required /></label><label>Сумма работы, ₽<input name="amount" inputmode="numeric" required placeholder="0" /></label><label>Удержание, %<input name="deduction_percent" type="text" inputmode="decimal" value="6" required /></label></div>
+        <div class="split-preview" aria-live="polite">
+          <div><span>Удержано</span><strong id="deduction-total">—</strong></div>
+          <div><span>К распределению</span><strong id="net-total">—</strong></div>
+          <div><span>Доли участников</span><strong id="share-preview">—</strong></div>
+        </div>
+        <div id="allocation-rows" class="participant-preview-list"></div>
+        <p class="form-error" data-form-error></p>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Отмена</button><button class="button button-primary" type="submit">Сохранить расчёт</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog" id="receipt-dialog">
+      <form id="receipt-form" class="dialog-form">
+        <div class="dialog-heading"><div><p class="eyebrow">Движение средств</p><h2>Записать поступление</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Закрыть">×</button></div>
+        <label>Работа или счёт<select name="work_id" required></select></label>
+        <div class="receipt-balance" id="receipt-balance" aria-live="polite"></div>
+        <div class="form-row"><label>Дата поступления<input name="record_date" type="date" required /></label><label>Сумма<input name="amount" inputmode="decimal" required placeholder="0,00" /></label></div>
+        <label>Назначение или номер операции<input name="reference" maxlength="160" /></label>
+        <p class="form-error" data-form-error></p>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Отмена</button><button class="button button-primary" type="submit">Сохранить поступление</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog wide-dialog" id="payout-dialog">
+      <form id="payout-form" class="dialog-form">
+        <div class="dialog-heading"><div><p class="eyebrow">Движение средств</p><h2>Записать выплату</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Закрыть">×</button></div>
+        <label>Участник<select name="participant_id" required></select></label>
+        <div class="form-row"><label>Дата выплаты<input name="operation_date" type="date" required /></label><label class="grow">Номер или комментарий к операции<input name="reference" maxlength="160" /></label></div>
+        <div class="allocation-heading"><div><h3>Начисления участника</h3><span>Расчётные суммы по счетам из всех проектов.</span></div><button type="button" class="text-button" id="add-payout-allocation">＋ Начисление</button></div>
+        <div class="payout-allocation-heading"><span>Начисление</span><span>По расчёту</span><span>Фактически</span><span></span></div>
+        <div id="payout-allocation-rows" class="dynamic-rows"></div>
+        <div class="payout-total-row"><div class="payout-total-summary"><span>Общая сумма выплаты</span><small id="payout-calculated-total">Расчётная сумма: —</small></div><label class="payout-total-actual"><span>Фактическая сумма выплаты</span><input id="payout-total" type="text" inputmode="decimal" autocomplete="off" aria-label="Фактическая сумма выплаты" pattern="[0-9]{1,12}([.,][0-9]{0,2})?" maxlength="16" required /></label></div>
+        <p class="form-error" data-form-error></p>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Отмена</button><button class="button button-primary" type="submit">Сохранить выплату</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog wide-dialog" id="participant-accrual-dialog">
+      <form id="participant-accrual-form" class="dialog-form">
+        <div class="dialog-heading"><div><p class="eyebrow">Начисления участника</p><h2>Редактировать начисления</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Закрыть">×</button></div>
+        <div class="receipt-balance" id="participant-accrual-participant"></div>
+        <div>
+          <div class="participant-accrual-heading"><span>Начисление</span><span>По расчёту</span><span>Начислено</span></div>
+          <div class="participant-accrual-rows" id="participant-accrual-projects"></div>
+        </div>
+        <div class="payout-total-row">
+          <div class="payout-total-summary"><span>Общая сумма начисления</span><small id="participant-accrual-calculated-total">По расчёту: —</small></div>
+          <label class="payout-total-actual"><span>Начислено</span><input id="participant-accrual-total-input" type="text" inputmode="decimal" autocomplete="off" aria-label="Общая сумма начисления" pattern="[0-9]{1,12}([.,][0-9]{0,2})?" maxlength="16" required /></label>
+        </div>
+        <p class="form-error" data-form-error></p>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Отмена</button><button class="button button-primary" type="submit">Сохранить</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog compact-dialog" id="participant-dialog">
+      <form id="participant-form" class="dialog-form"><div class="dialog-heading"><div><p class="eyebrow">Справочник</p><h2>Новый участник</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Закрыть">×</button></div><label>Имя участника<input name="name" maxlength="100" required /></label><p class="form-error" data-form-error></p><div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Отмена</button><button class="button button-primary" type="submit">Добавить участника</button></div></form>
+    </dialog>
+
+    <dialog class="form-dialog compact-dialog" id="project-dialog">
+      <form id="project-form" class="dialog-form"><div class="dialog-heading"><div><p class="eyebrow">Справочник</p><h2>Новый проект</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Закрыть">×</button></div><label>Название проекта<input name="name" maxlength="100" required /></label><p class="form-error" data-form-error></p><div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Отмена</button><button class="button button-primary" type="submit">Добавить проект</button></div></form>
+    </dialog>
+
+    <dialog class="confirm-dialog" id="confirm-dialog">
+      <form method="dialog" class="dialog-form"><div class="dialog-heading"><div><p class="eyebrow">Подтверждение</p><h2 id="confirm-title">Отменить запись?</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Закрыть">×</button></div><p class="confirm-description" id="confirm-description"></p><label>Причина<input id="confirm-reason" maxlength="300" required minlength="3" /></label><p class="form-error" data-form-error></p><div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Назад</button><button class="button button-danger" type="submit" id="confirm-submit">Отменить запись</button></div></form>
+    </dialog>
+  </body>
+</html>

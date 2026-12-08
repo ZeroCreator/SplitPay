@@ -1,0 +1,16 @@
+services:
+  splitpay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env.docker
+        required: false
+    ports:
+      - "127.0.0.1:5008:8000"
+    volumes:
+      - splitpay-data:/app/data
+
+volumes:
+  splitpay-data:
