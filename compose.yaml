@@ -5,9 +5,10 @@ services:
       dockerfile: Dockerfile
     user: "1000:1000"
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      SPLITPAY_AUTH_REQUIRED: ${SPLITPAY_AUTH_REQUIRED:-false}
+      SPLITPAY_DATABASE_PATH: ${SPLITPAY_DATABASE_PATH:-data/splitpay.sqlite3}
     ports:
-      - "${SPLITPAY_BIND_ADDRESS:-127.0.0.1}:5008:8000"
+      - "${SPLITPAY_BIND_ADDRESS:-127.0.0.1}:${SPLITPAY_PORT}:8000"
     volumes:
       - ./data:/app/data
