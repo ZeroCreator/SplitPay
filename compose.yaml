@@ -3,14 +3,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    user: "1000:1000"
     restart: unless-stopped
     env_file:
-      - path: .env.docker
-        required: false
+      - .env
     ports:
       - "${SPLITPAY_BIND_ADDRESS:-127.0.0.1}:5008:8000"
     volumes:
-      - splitpay-data:/app/data
-
-volumes:
-  splitpay-data:
+      - ./data:/app/data
