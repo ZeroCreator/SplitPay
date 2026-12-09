@@ -1,0 +1,14 @@
+services:
+  splitpay:
+    ports: !reset []
+
+  gateway:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.5
+    restart: unless-stopped
+    ports:
+      - "${SPLITPAY_BIND_ADDRESS:-127.0.0.1}:5008:4180"
+    env_file:
+      - oauth2-proxy.env
+    depends_on:
+      splitpay:
+        condition: service_started

@@ -105,7 +105,8 @@ async function api(path, options = {}) {
   });
   const result = response.status === 204 ? null : await response.json().catch(() => null);
   if (response.status === 401) {
-    window.location.assign("/login");
+    const returnPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.assign(`/oauth2/start?rd=${encodeURIComponent(returnPath)}`);
     throw new Error("Войдите, чтобы продолжить.");
   }
   if (!response.ok) {
@@ -1615,21 +1616,17 @@ document.querySelector("#projects-list").addEventListener("click", async (event)
   }
 });
 
-document.querySelector("#logout-button").addEventListener("click", async () => {
-  try {
-    await api("/api/session", { method: "DELETE" });
-    window.location.assign("/login");
-  } catch (error) {
-    showToast(error.message);
-  }
+document.querySelector("#logout-button").addEventListener("click", () => {
+  window.location.assign("/oauth2/sign_out?rd=%2F");
 });
 
 async function initialize() {
   const session = await api("/api/session");
   if (!session.authenticated) {
-    window.location.replace("/login");
+    window.location.replace(`/oauth2/start?rd=${encodeURIComponent(window.location.pathname)}`);
     return;
   }
+  document.querySelector("#logout-button").hidden = !session.logout_available;
   await refreshAll();
 }
 

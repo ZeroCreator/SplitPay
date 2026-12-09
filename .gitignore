@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+oauth2-proxy.env
 
 .codex/
 AGENTS.md

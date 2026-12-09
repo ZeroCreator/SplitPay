@@ -5,10 +5,6 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class LoginInput(BaseModel):
-    password: str = Field(min_length=1, max_length=512)
-
-
 class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=100)
 

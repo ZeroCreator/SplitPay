@@ -1,8 +1,4 @@
-import base64
-import hashlib
-import hmac
 import sqlite3
-import time
 from collections.abc import Generator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
@@ -10,8 +6,8 @@ from pathlib import Path
 from typing import Annotated
 from unicodedata import normalize
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings
@@ -25,7 +21,6 @@ from app.logic import (
     work_list,
 )
 from app.schemas import (
-    LoginInput,
     MoneyInput,
     ParticipantAccrualsInput,
     ParticipantInput,
@@ -38,38 +33,12 @@ from app.schemas import (
     parse_percent,
 )
 
-COOKIE_NAME = "splitpay_session"
-COOKIE_MAX_AGE = 60 * 60 * 24 * 14
+AUTH_PROXY_EMAIL_HEADER = "x-forwarded-email"
 STATIC_DIRECTORY = Path(__file__).parent / "static"
 
 
-def _session_value(secret_key: str) -> str:
-    issued_at = str(int(time.time()))
-    signature = hmac.new(
-        secret_key.encode(), issued_at.encode(), hashlib.sha256
-    ).hexdigest()
-    value = f"{issued_at}:{signature}".encode()
-    return base64.urlsafe_b64encode(value).decode().rstrip("=")
-
-
-def _is_authenticated(cookie_value: str | None, secret_key: str) -> bool:
-    if not cookie_value:
-        return False
-    try:
-        padded = cookie_value + "=" * (-len(cookie_value) % 4)
-        decoded = base64.urlsafe_b64decode(padded.encode()).decode()
-        issued_at, signature = decoded.split(":", maxsplit=1)
-        timestamp = int(issued_at)
-    except (ValueError, UnicodeDecodeError):
-        return False
-
-    age = int(time.time()) - timestamp
-    if age < 0 or age > COOKIE_MAX_AGE:
-        return False
-    expected = hmac.new(
-        secret_key.encode(), issued_at.encode(), hashlib.sha256
-    ).hexdigest()
-    return hmac.compare_digest(expected, signature)
+def _authenticated_identity(request: Request) -> str | None:
+    return request.headers.get(AUTH_PROXY_EMAIL_HEADER, "").strip() or None
 
 
 def _settings(request: Request) -> Settings:
@@ -89,7 +58,7 @@ def _database(request: Request) -> Generator[sqlite3.Connection, None, None]:
 
 def _require_authentication(request: Request) -> None:
     settings = _settings(request)
-    if not _is_authenticated(request.cookies.get(COOKIE_NAME), settings.secret_key):
+    if settings.auth_required and not _authenticated_identity(request):
         raise HTTPException(status_code=401, detail="Войдите, чтобы продолжить.")
 
 
@@ -342,40 +311,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return FileResponse(STATIC_DIRECTORY / "index.html")
 
     @application.get("/login")
-    def login_page() -> FileResponse:
-        return FileResponse(STATIC_DIRECTORY / "login.html")
+    def login_page() -> RedirectResponse:
+        return RedirectResponse("/oauth2/start?rd=%2F", status_code=303)
 
     @application.get("/api/session")
     def session_status(request: Request) -> dict[str, bool]:
         current_settings = _settings(request)
         return {
-            "authenticated": _is_authenticated(
-                request.cookies.get(COOKIE_NAME), current_settings.secret_key
-            )
+            "authenticated": (
+                not current_settings.auth_required
+                or bool(_authenticated_identity(request))
+            ),
+            "logout_available": current_settings.auth_required,
         }
-
-    @application.post("/api/session")
-    def login(
-        payload: LoginInput, request: Request, response: Response
-    ) -> dict[str, bool]:
-        current_settings = _settings(request)
-        if not hmac.compare_digest(payload.password, current_settings.access_password):
-            raise HTTPException(status_code=401, detail="Неверный пароль.")
-        response.set_cookie(
-            COOKIE_NAME,
-            _session_value(current_settings.secret_key),
-            max_age=COOKIE_MAX_AGE,
-            httponly=True,
-            secure=current_settings.cookie_secure,
-            samesite="lax",
-            path="/",
-        )
-        return {"authenticated": True}
-
-    @application.delete("/api/session")
-    def logout(response: Response) -> dict[str, bool]:
-        response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="lax")
-        return {"authenticated": False}
 
     @application.get("/api/dashboard", dependencies=[Depends(_require_authentication)])
     def get_dashboard(
