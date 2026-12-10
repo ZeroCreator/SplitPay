@@ -75,6 +75,15 @@ function participantsByLead(participants) {
   });
 }
 
+function participantAvatarClass(participantId) {
+  return state.metadata.participants.some(
+    (participant) =>
+      participant.id === participantId && participant.is_calculation_lead,
+  )
+    ? "avatar avatar-lead"
+    : "avatar";
+}
+
 function workCountLabel(count) {
   const mod100 = count % 100;
   const mod10 = count % 10;
@@ -186,7 +195,7 @@ function renderDashboard(dashboard) {
   participantsByLead(dashboard.participants).forEach((participant) => {
     const row = document.createElement("tr");
     row.innerHTML = `
-      <td><div class="person-cell"><span class="avatar">${escapeHtml(initials(participant.name))}</span><span>${escapeHtml(participant.name)}</span></div></td>
+      <td><div class="person-cell"><span class="${participantAvatarClass(participant.id)}">${escapeHtml(initials(participant.name))}</span><span>${escapeHtml(participant.name)}</span></div></td>
       <td class="money-cell">${formatMoney(participant.accrued_cents)}</td>
       <td class="money-cell">${formatMoney(participant.paid_cents)}</td>
       <td class="money-cell ${participant.payout_available_cents > 0 ? "money-positive" : participant.payout_available_cents < 0 ? "money-negative" : "money-muted"}">${payoutBalanceText(participant.payout_available_cents)}</td>
@@ -310,7 +319,7 @@ function renderPayoutSummary() {
     const person = document.createElement("div");
     person.className = "person-cell";
     const avatar = document.createElement("span");
-    avatar.className = "avatar";
+    avatar.className = participantAvatarClass(participant.id);
     avatar.textContent = initials(participant.name);
     const name = document.createElement("span");
     name.textContent = participant.name;
@@ -519,7 +528,7 @@ function renderManagement() {
     const role = participant.is_calculation_lead
       ? '<span class="role-badge">Ведущий расчёта</span>'
       : `<button class="text-button role-button" type="button" data-set-calculation-lead="${participant.id}">Сделать ведущим</button>`;
-    row.innerHTML = `<span class="management-name"><span class="avatar">${escapeHtml(initials(participant.name))}</span><span>${escapeHtml(participant.name)}</span>${role}</span><span class="management-actions"><button class="icon-action-button" type="button" data-edit-participant="${participant.id}" aria-label="Редактировать участника">${editIcon}</button><button class="icon-action-button delete-icon-button" type="button" data-delete-participant="${participant.id}" aria-label="Удалить участника">${deleteIcon}</button></span>`;
+    row.innerHTML = `<span class="management-name"><span class="${participantAvatarClass(participant.id)}">${escapeHtml(initials(participant.name))}</span><span>${escapeHtml(participant.name)}</span>${role}</span><span class="management-actions"><button class="icon-action-button" type="button" data-edit-participant="${participant.id}" aria-label="Редактировать участника">${editIcon}</button><button class="icon-action-button delete-icon-button" type="button" data-delete-participant="${participant.id}" aria-label="Удалить участника">${deleteIcon}</button></span>`;
     participants.append(row);
   });
   state.metadata.projects.forEach((project) => {
