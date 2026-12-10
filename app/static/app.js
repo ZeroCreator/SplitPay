@@ -244,7 +244,11 @@ function renderProjectOverview() {
   [...projects.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, "ru")).forEach(([, project]) => {
     const row = document.createElement("tr");
     row.className = "project-summary-row";
-    row.innerHTML = `<td><span class="project-summary-name"><i class="project-color-dot"></i>${escapeHtml(project.name)}</span></td><td class="money-cell">${formatMoney(project.amount)}</td><td class="money-cell">${formatMoney(project.received)}</td><td class="money-cell ${project.paid > 0 ? "money-positive" : ""}">${formatMoney(project.accrued)}</td><td class="money-cell">${formatMoney(project.paid)}</td><td class="money-cell ${project.due > 0 ? "money-positive" : project.due < 0 ? "money-negative" : "money-muted"}">${payoutBalanceText(project.due)}</td>`;
+    const fullyPaidClass =
+      project.accrued > 0 && project.paid >= project.accrued
+        ? "money-positive"
+        : "";
+    row.innerHTML = `<td><span class="project-summary-name"><i class="project-color-dot"></i>${escapeHtml(project.name)}</span></td><td class="money-cell">${formatMoney(project.amount)}</td><td class="money-cell">${formatMoney(project.received)}</td><td class="money-cell ${fullyPaidClass}">${formatMoney(project.accrued)}</td><td class="money-cell ${fullyPaidClass}">${formatMoney(project.paid)}</td><td class="money-cell ${project.due > 0 ? "money-positive" : project.due < 0 ? "money-negative" : "money-muted"}">${payoutBalanceText(project.due)}</td>`;
     container.append(row);
   });
 }
