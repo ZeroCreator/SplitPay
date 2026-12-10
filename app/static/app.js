@@ -188,7 +188,7 @@ function renderDashboard(dashboard) {
     row.innerHTML = `
       <td><div class="person-cell"><span class="avatar">${escapeHtml(initials(participant.name))}</span><span>${escapeHtml(participant.name)}</span></div></td>
       <td class="money-cell">${formatMoney(participant.accrued_cents)}</td>
-      <td class="money-cell">${formatMoney(participant.payout_paid_cents)}</td>
+      <td class="money-cell">${formatMoney(participant.paid_cents)}</td>
       <td class="money-cell ${participant.payout_available_cents > 0 ? "money-positive" : participant.payout_available_cents < 0 ? "money-negative" : "money-muted"}">${payoutBalanceText(participant.payout_available_cents)}</td>
       <td>${statusMarkup(participant.status)}</td>`;
     body.append(row);

@@ -23,7 +23,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 
 .app-shell { display: flex; width: 100%; max-width: 1846px; min-height: 100vh; margin: 0 auto; }
 .sidebar { position: sticky; top: 0; z-index: 4; display: flex; width: 246px; height: 100vh; flex: 0 0 246px; flex-direction: column; padding: 27px 16px 18px; color: #e8edf7; background: var(--navy); }
-.brand-lockup { display: block; padding: 0 6px; text-decoration: none; }
+.brand-lockup { display: flex; justify-content: center; padding: 0; text-decoration: none; }
 .brand-parent-logo { display: block; width: 145px; height: auto; }
 .brand-parent-mark { display: none; width: 27px; height: 27px; object-fit: contain; }
 .main-nav { display: grid; gap: 7px; margin-top: 35px; }
