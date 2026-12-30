@@ -395,7 +395,7 @@ def work_list(connection: sqlite3.Connection) -> list[dict[str, object]]:
     work_rows = connection.execute(
         """
         SELECT w.id, w.project_id, pr.name AS project_name, w.title, w.reference,
-               w.work_date, w.amount_cents, w.deduction_basis_points,
+               w.notes, w.work_date, w.amount_cents, w.deduction_basis_points,
                w.distribution_mode,
                w.deduction_cents, w.calculation_lead_id, w.voided_at, w.void_reason,
                COALESCE((SELECT SUM(r.amount_cents) FROM receipts r
@@ -530,6 +530,7 @@ def work_list(connection: sqlite3.Connection) -> list[dict[str, object]]:
                 "project_name": row["project_name"],
                 "title": row["title"],
                 "reference": row["reference"],
+                "notes": row["notes"],
                 "date": row["work_date"],
                 "amount_cents": row["amount_cents"],
                 "distribution_mode": row["distribution_mode"],

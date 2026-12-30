@@ -39,6 +39,7 @@ class WorkInput(BaseModel):
     project_id: int = Field(gt=0)
     title: str = Field(min_length=1, max_length=160)
     reference: str = Field(default="", max_length=100)
+    notes: str | None = None
     work_date: date
     amount: str = Field(min_length=1, max_length=32)
     deduction_percent: str = Field(min_length=1, max_length=12)

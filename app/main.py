@@ -613,14 +613,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ) = _work_distribution(connection, payload)
         cursor = connection.execute(
             """INSERT INTO works
-               (project_id, calculation_lead_id, title, reference, work_date, amount_cents,
-                deduction_basis_points, deduction_cents, distribution_mode)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'equal')""",
+               (project_id, calculation_lead_id, title, reference, notes, work_date,
+                amount_cents, deduction_basis_points, deduction_cents, distribution_mode)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'equal')""",
             (
                 payload.project_id,
                 calculation_lead_id,
                 payload.title,
                 payload.reference,
+                payload.notes or "",
                 payload.work_date.isoformat(),
                 work_amount,
                 deduction_basis_points,
@@ -658,12 +659,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> dict[str, bool]:
         connection.execute("BEGIN IMMEDIATE")
         work = connection.execute(
-            """SELECT calculation_lead_id, amount_cents, deduction_basis_points
+            """SELECT calculation_lead_id, amount_cents, deduction_basis_points, notes
                FROM works WHERE id = ?""",
             (work_id,),
         ).fetchone()
         if work is None:
             raise _not_found()
+        notes = payload.notes if payload.notes is not None else work["notes"]
         project = connection.execute(
             "SELECT id FROM projects WHERE id = ?", (payload.project_id,)
         ).fetchone()
@@ -684,12 +686,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             and deduction_basis_points == work["deduction_basis_points"]
         ):
             connection.execute(
-                """UPDATE works SET project_id = ?, title = ?, reference = ?,
+                """UPDATE works SET project_id = ?, title = ?, reference = ?, notes = ?,
                        work_date = ? WHERE id = ?""",
                 (
                     payload.project_id,
                     payload.title,
                     payload.reference,
+                    notes,
                     payload.work_date.isoformat(),
                     work_id,
                 ),
@@ -720,7 +723,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         connection.execute(
             """UPDATE works SET project_id = ?, calculation_lead_id = ?, title = ?,
-                   reference = ?, work_date = ?, amount_cents = ?,
+                   reference = ?, notes = ?, work_date = ?, amount_cents = ?,
                    deduction_basis_points = ?, deduction_cents = ?,
                    distribution_mode = 'equal' WHERE id = ?""",
             (
@@ -728,6 +731,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 calculation_lead_id,
                 payload.title,
                 payload.reference,
+                notes,
                 payload.work_date.isoformat(),
                 work_amount,
                 deduction_basis_points,

@@ -2,7 +2,7 @@ import sqlite3
 from pathlib import Path
 from unicodedata import normalize
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 _COLUMN_ADDITIONS = {
     "projects": {
@@ -15,6 +15,7 @@ _COLUMN_ADDITIONS = {
     },
     "works": {
         "calculation_lead_id": "INTEGER REFERENCES participants(id) ON DELETE RESTRICT",
+        "notes": "TEXT NOT NULL DEFAULT ''",
         "deduction_basis_points": "INTEGER NOT NULL DEFAULT 0 CHECK (deduction_basis_points BETWEEN 0 AND 9999)",
         "deduction_cents": "INTEGER NOT NULL DEFAULT 0 CHECK (deduction_cents >= 0)",
         "distribution_mode": "TEXT NOT NULL DEFAULT 'manual' CHECK (distribution_mode IN ('manual', 'equal'))",
@@ -76,6 +77,7 @@ def initialize(database_path: Path) -> None:
                 calculation_lead_id INTEGER REFERENCES participants(id) ON DELETE RESTRICT,
                 title TEXT NOT NULL,
                 reference TEXT NOT NULL DEFAULT '',
+                notes TEXT NOT NULL DEFAULT '',
                 work_date TEXT NOT NULL,
                 amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
                 deduction_basis_points INTEGER NOT NULL DEFAULT 0
@@ -152,7 +154,7 @@ def initialize(database_path: Path) -> None:
             CREATE INDEX accrual_reallocations_source_idx ON accrual_reallocations(source_accrual_id);
             CREATE INDEX accrual_reallocations_target_idx ON accrual_reallocations(target_accrual_id);
 
-            PRAGMA user_version = 7;
+            PRAGMA user_version = 8;
             COMMIT;
             """
         )

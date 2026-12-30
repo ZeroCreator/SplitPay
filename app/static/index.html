@@ -6,8 +6,8 @@
     <meta name="color-scheme" content="light" />
     <title>SplitPay — расчёты команды</title>
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
-    <link rel="stylesheet" href="/static/styles.css?v=19" />
-    <script src="/static/app.js?v=20" defer></script>
+    <link rel="stylesheet" href="/static/styles.css?v=20" />
+    <script src="/static/app.js?v=21" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -201,6 +201,10 @@
         <label>Проект<select name="project_id" required></select></label>
         <div class="form-row"><label class="grow">Работа или счёт<input name="title" maxlength="160" required placeholder="Например, разработка сайта" /></label><label>Номер счёта<input name="reference" maxlength="100" placeholder="Необязательно" /></label></div>
         <div class="form-row work-money-row"><label>Дата работы<input name="work_date" type="date" required /></label><label>Сумма работы, ₽<input name="amount" inputmode="numeric" required placeholder="0" /></label><label>Удержание, %<input name="deduction_percent" type="text" inputmode="decimal" value="6" required /></label></div>
+        <details class="notes-disclosure">
+          <summary id="work-notes-summary">Заметки</summary>
+          <textarea name="notes" rows="4" aria-labelledby="work-notes-summary"></textarea>
+        </details>
         <div class="split-preview" aria-live="polite">
           <div><span>Удержано</span><strong id="deduction-total">—</strong></div>
           <div><span>К распределению</span><strong id="net-total">—</strong></div>

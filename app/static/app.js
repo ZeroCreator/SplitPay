@@ -95,7 +95,7 @@ function workCountLabel(count) {
 
 function statusMarkup(status) {
   const labels = {
-    paid: "Полностью выплачено",
+    paid: "Выплачено",
     partial: "Частично",
     unpaid: "Не закрыто",
     none: "Нет начислений",
@@ -748,6 +748,8 @@ function prepareWorkDialog(work = null) {
     rows.append(row);
   });
   const form = document.querySelector("#work-form");
+  form.querySelector(".notes-disclosure").open = false;
+  form.elements.notes.value = work?.notes || "";
   delete form.dataset.editId;
   delete form.dataset.editLeadId;
   form.querySelector("h2").textContent = work ? "Редактировать расчёт" : "Расчёт по работе";
@@ -1133,6 +1135,7 @@ bindForm(
     project_id: Number(form.elements.project_id.value),
     title: form.elements.title.value.trim(),
     reference: form.elements.reference.value.trim(),
+    notes: form.elements.notes.value,
     work_date: form.elements.work_date.value,
     amount: moneyText(form.elements.amount.value),
     deduction_percent: moneyText(form.elements.deduction_percent.value),
