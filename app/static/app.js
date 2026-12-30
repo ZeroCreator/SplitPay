@@ -221,6 +221,8 @@ function selectedWorks() {
 function renderProjectOverview() {
   const container = document.querySelector("#project-overview");
   const selectedProjectId = document.querySelector("#filter-project").value;
+  const fromDate = document.querySelector("#filter-from").value;
+  const toDate = document.querySelector("#filter-to").value;
   const projects = new Map();
   state.metadata.projects.forEach((project) => {
     if (project.status !== "archived"
@@ -235,7 +237,9 @@ function renderProjectOverview() {
       });
     }
   });
-  state.works.filter((work) => !work.voided_at).forEach((work) => {
+  state.works.filter((work) => !work.voided_at
+    && (!fromDate || work.date >= fromDate)
+    && (!toDate || work.date <= toDate)).forEach((work) => {
     const current = projects.get(work.project_id);
     if (!current) return;
     current.amount += work.amount_cents;
@@ -286,9 +290,11 @@ function payoutBalanceProjects(participantId) {
     .sort((left, right) => left.name.localeCompare(right.name, "ru"));
 }
 
-function participantAccrualEntries(participantId) {
+function participantAccrualEntries(participantId, workId = "") {
   return state.works
-    .filter((work) => !work.voided_at && work.received_cents > 0)
+    .filter((work) => !work.voided_at
+      && work.received_cents > 0
+      && (!workId || work.id === Number(workId)))
     .flatMap((work) => work.allocations
       .filter((allocation) => allocation.participant_id === participantId)
       .map((allocation) => ({
@@ -411,9 +417,14 @@ function detailLine(primary, secondary, amount, options = {}) {
   const reason = options.voided && options.reason
     ? `<small class="void-reason">Причина: ${escapeHtml(options.reason)}</small>`
     : "";
-  const editLabels = { work: "Редактировать расчёт", receipt: "Редактировать поступление", payout: "Редактировать выплату" };
+  const editLabels = {
+    work: "Редактировать расчёт",
+    receipt: "Редактировать поступление",
+    payout: "Редактировать выплату",
+    accrual: "Редактировать начисления",
+  };
   const edit = options.edit
-    ? `<button class="icon-action-button detail-edit-icon" type="button" data-edit-${options.edit.kind}="${options.edit.id}" aria-label="${editLabels[options.edit.kind]}">${editIcon}</button>`
+    ? `<button class="icon-action-button detail-edit-icon" type="button" data-edit-${options.edit.kind}="${options.edit.id}"${options.edit.participantId ? ` data-participant-id="${options.edit.participantId}"` : ""}${options.edit.workId ? ` data-work-id="${options.edit.workId}"` : ""} aria-label="${editLabels[options.edit.kind]}">${editIcon}</button>`
     : "";
   const payout = options.payout
     ? `<button class="edit-operation-button" type="button" data-add-participant-payout="${options.payout.participantId}">Выплатить</button>`
@@ -468,6 +479,14 @@ function renderWorkDetails(work) {
   const accruals = work.allocations.map((allocation) => {
     const secondary = `${formatMoney(allocation.receipt_paid_cents)} закрыто поступлением · ${formatMoney(allocation.payout_paid_cents)} выплачено вручную · ${payoutBalanceText(allocation.payout_available_cents)} остаток`;
     return detailLine(allocation.participant_name, secondary, allocation.amount_cents, {
+      edit: work.voided_at || work.received_cents <= 0
+        ? null
+        : {
+            kind: "accrual",
+            id: allocation.id,
+            participantId: allocation.participant_id,
+            workId: work.id,
+          },
       payout: allocation.payout_available_cents > 0
         ? { participantId: allocation.participant_id }
         : null,
@@ -931,15 +950,17 @@ function populatePayoutRows(rows, participantId, operation = null) {
   updatePayoutSummary();
 }
 
-function prepareParticipantAccrualDialog(participantId) {
+function prepareParticipantAccrualDialog(participantId, workId = "") {
   const form = document.querySelector("#participant-accrual-form");
   const participant = state.metadata.participants.find(
     (item) => item.id === Number(participantId),
   );
-  const entries = participantAccrualEntries(Number(participantId));
+  const entries = participantAccrualEntries(Number(participantId), workId);
   const rows = document.querySelector("#participant-accrual-projects");
   rows.replaceChildren();
   form.dataset.participantId = String(participantId);
+  if (workId) form.dataset.workId = String(workId);
+  else delete form.dataset.workId;
   document.querySelector("#participant-accrual-participant").textContent = participant?.name || "";
   let total = 0;
   let calculatedTotal = 0;
@@ -985,7 +1006,7 @@ function openDialog(id, context = {}) {
   if (id === "receipt-dialog") prepareReceiptDialog(context.workId || "", context.receipt || null);
   if (id === "payout-dialog") preparePayoutDialog(context.workId || "", context.operation || null, context.participantId || "");
   if (id === "participant-accrual-dialog") {
-    prepareParticipantAccrualDialog(context.participantId || "");
+    prepareParticipantAccrualDialog(context.participantId || "", context.workId || "");
   }
   if (id === "participant-dialog") prepareParticipantDialog(context.participant || null);
   if (id === "project-dialog") prepareProjectDialog(context.project || null);
@@ -1312,7 +1333,8 @@ async function saveParticipantAccrualDialog(form) {
     return;
   }
   const entries = new Map(
-    participantAccrualEntries(participantId).map((entry) => [entry.id, entry]),
+    participantAccrualEntries(participantId, form.dataset.workId || "")
+      .map((entry) => [entry.id, entry]),
   );
   const adjustments = [];
   for (const input of accrualInputs) {
@@ -1467,6 +1489,14 @@ document.querySelector("#works-list").addEventListener("click", async (event) =>
   if (editWork) {
     const work = state.works.find((item) => item.id === Number(editWork.dataset.editWork));
     if (work) openDialog("work-dialog", { work });
+    return;
+  }
+  const editAccrual = event.target.closest("[data-edit-accrual]");
+  if (editAccrual) {
+    openDialog("participant-accrual-dialog", {
+      participantId: editAccrual.dataset.participantId,
+      workId: editAccrual.dataset.workId,
+    });
     return;
   }
   const addReceipt = event.target.closest("[data-add-receipt]");
