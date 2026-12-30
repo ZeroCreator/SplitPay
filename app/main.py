@@ -658,7 +658,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> dict[str, bool]:
         connection.execute("BEGIN IMMEDIATE")
         work = connection.execute(
-            "SELECT calculation_lead_id FROM works WHERE id = ?", (work_id,)
+            """SELECT calculation_lead_id, amount_cents, deduction_basis_points
+               FROM works WHERE id = ?""",
+            (work_id,),
         ).fetchone()
         if work is None:
             raise _not_found()
@@ -667,6 +669,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ).fetchone()
         if project is None:
             raise HTTPException(status_code=422, detail="Выберите существующий проект.")
+        work_amount = _parse_money(payload.amount)
+        if work_amount % 100:
+            raise HTTPException(
+                status_code=422,
+                detail="Сумма расчёта должна быть указана в целых рублях.",
+            )
+        try:
+            deduction_basis_points = parse_percent(payload.deduction_percent)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        if (
+            work_amount == work["amount_cents"]
+            and deduction_basis_points == work["deduction_basis_points"]
+        ):
+            connection.execute(
+                """UPDATE works SET project_id = ?, title = ?, reference = ?,
+                       work_date = ? WHERE id = ?""",
+                (
+                    payload.project_id,
+                    payload.title,
+                    payload.reference,
+                    payload.work_date.isoformat(),
+                    work_id,
+                ),
+            )
+            connection.commit()
+            return {"updated": True}
         (
             work_amount,
             deduction_basis_points,
