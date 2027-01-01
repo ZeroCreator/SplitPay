@@ -7,7 +7,7 @@
 3. Запустите приложение из каталога проекта:
 
 ```sh
-uv run --env-file .env uvicorn app.main:app --host <bind-address> --port <port>
+uv run --env-file .env -- python -m uvicorn app.main:app --host <bind-address> --port <port>
 ```
 
 Приложение создаёт базу данных при первом запуске. Для сохранения данных при переносе или обновлении приложения резервируйте файл SQLite вместе с его файлами `-wal` и `-shm`, если они присутствуют. Останавливайте приложение перед копированием.
