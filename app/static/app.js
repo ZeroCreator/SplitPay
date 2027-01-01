@@ -99,6 +99,7 @@ function statusMarkup(status) {
     partial: "Частично",
     unpaid: "Не закрыто",
     none: "Нет начислений",
+    cancelled: "Отменён",
   };
   return `<span class="status-pill status-${escapeHtml(status)}">${labels[status] || "Не выплачено"}</span>`;
 }
@@ -176,6 +177,12 @@ function fillSelect(select, options, placeholder, selectedValue = "") {
 
 function updateFilterProject() {
   const filter = document.querySelector("#filter-project");
+  const selected = filter.value;
+  fillSelect(filter, state.metadata.projects, "Все проекты", selected);
+}
+
+function updateWorksFilterProject() {
+  const filter = document.querySelector("#works-filter-project");
   const selected = filter.value;
   fillSelect(filter, state.metadata.projects, "Все проекты", selected);
 }
@@ -438,9 +445,28 @@ function detailLine(primary, secondary, amount, options = {}) {
 function renderWorks() {
   const body = document.querySelector("#works-list");
   const empty = document.querySelector("#works-empty");
+  const filterEmpty = document.querySelector("#works-filter-empty");
+  const projectId = document.querySelector("#works-filter-project").value;
+  const createdFrom = document.querySelector("#works-created-from").value;
+  const createdTo = document.querySelector("#works-created-to").value;
+  const accrualFrom = document.querySelector("#works-accrual-from").value;
+  const accrualTo = document.querySelector("#works-accrual-to").value;
+  const status = document.querySelector("#works-filter-status").value;
+  const works = state.works.filter((work) => {
+    if (projectId && work.project_id !== Number(projectId)) return false;
+    if (status && work.status !== status) return false;
+
+    const createdDate = work.created_at?.slice(0, 10) || "";
+    if (createdFrom && (!createdDate || createdDate < createdFrom)) return false;
+    if (createdTo && (!createdDate || createdDate > createdTo)) return false;
+    if (accrualFrom && work.date < accrualFrom) return false;
+    if (accrualTo && work.date > accrualTo) return false;
+    return true;
+  });
   body.replaceChildren();
   empty.hidden = state.works.length > 0;
-  state.works.forEach((work) => {
+  filterEmpty.hidden = state.works.length === 0 || works.length > 0;
+  works.forEach((work) => {
     const row = document.createElement("tr");
     const operationActions = `<button class="payout-icon-button work-edit-button" type="button" data-edit-work="${work.id}" aria-label="Редактировать расчёт">${editIcon}</button>${work.voided_at ? "" : `<button class="detail-action" type="button" data-add-receipt="${work.id}">Поступление</button>`}`;
     const expandButton = `<button class="work-expand" type="button" aria-label="Открыть операции и доли" aria-expanded="false" data-expand-work="${work.id}">⌄</button>`;
@@ -579,6 +605,7 @@ async function refreshAll() {
   state.works = works;
   state.payoutOperations = payoutOperations;
   updateFilterProject();
+  updateWorksFilterProject();
   renderWorks();
   renderManagement();
   renderPayoutSummary();
@@ -1464,6 +1491,10 @@ document.querySelectorAll("#filter-from, #filter-to, #filter-project").forEach((
   input.addEventListener("change", () => {
     refreshDashboard().catch((error) => showToast(error.message));
   });
+});
+
+document.querySelectorAll("#works-filter-project, #works-created-from, #works-created-to, #works-accrual-from, #works-accrual-to, #works-filter-status").forEach((input) => {
+  input.addEventListener("change", renderWorks);
 });
 
 document.querySelector("#reset-filters").addEventListener("click", () => {

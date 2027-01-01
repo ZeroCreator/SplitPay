@@ -159,6 +159,24 @@
             </div>
             <section class="panel table-panel">
               <div class="panel-heading"><div><h2>Все расчёты</h2><p id="works-caption">Полный реестр работ и счетов.</p></div></div>
+              <details class="works-filter-disclosure" open>
+                <summary>Фильтры</summary>
+                <div class="works-filter-grid">
+                  <label>Проект<select id="works-filter-project"><option value="">Все проекты</option></select></label>
+                  <label>Счёт создан с<input type="date" id="works-created-from" /></label>
+                  <label>Счёт создан по<input type="date" id="works-created-to" /></label>
+                  <label>Начисление с<input type="date" id="works-accrual-from" /></label>
+                  <label>Начисление по<input type="date" id="works-accrual-to" /></label>
+                  <label>Статус<select id="works-filter-status">
+                    <option value="">Все статусы</option>
+                    <option value="paid">Выплачено</option>
+                    <option value="partial">Частично</option>
+                    <option value="unpaid">Не закрыто</option>
+                    <option value="none">Нет начислений</option>
+                    <option value="cancelled">Отменён</option>
+                  </select></label>
+                </div>
+              </details>
               <div class="table-scroll">
                 <table class="works-table">
                   <thead><tr><th>Работа / счёт</th><th>Проект</th><th>Дата</th><th>Сумма</th><th>Удержано</th><th>Процент</th><th>Поступило</th><th>Начислено</th><th>Закрыто</th><th>Остаток</th><th>Статус</th><th>Действия</th></tr></thead>
@@ -168,6 +186,9 @@
                   <span class="empty-icon">▤</span><strong>Работ пока нет</strong>
                   <span>Создайте первый расчёт, чтобы распределить оплату команды.</span>
                   <button class="button button-primary" type="button" data-open-dialog="work-dialog">＋ Новый расчёт</button>
+                </div>
+                <div class="empty-state" id="works-filter-empty" role="status" hidden>
+                  <strong>Нет работ по выбранным фильтрам</strong>
                 </div>
               </div>
             </section>

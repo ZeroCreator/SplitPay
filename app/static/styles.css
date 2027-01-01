@@ -68,6 +68,12 @@ main { max-width: 1600px; margin: 0 auto; padding: 33px 38px 55px; }
 .period-filter label { display: grid; gap: 5px; color: #77839a; font-size: 9px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
 .period-filter input, .period-filter select { width: 133px; min-height: 34px; padding: 0 9px; border: 1px solid #e2e7ef; border-radius: 6px; color: #35435c; background: #fff; font-size: 11px; text-transform: none; }
 .period-filter .project-filter select { width: 143px; }
+.works-filter-disclosure { padding: 0 21px 16px; }
+.works-filter-disclosure summary { color: #4a5871; font-size: 11px; font-weight: 650; cursor: pointer; }
+.works-filter-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding-top: 14px; }
+.works-filter-grid label { display: grid; gap: 6px; color: #77839a; font-size: 10px; font-weight: 600; }
+.works-filter-grid input, .works-filter-grid select { width: 100%; min-height: 36px; padding: 0 9px; border: 1px solid #e2e7ef; border-radius: 6px; color: #35435c; background: #fff; font-size: 11px; }
+.works-filter-grid input:focus, .works-filter-grid select:focus { border-color: #70aaa6; outline: 2px solid rgb(14 156 144 / 12%); outline-offset: 1px; }
 
 .panel { border: 1px solid #e9edf3; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
 .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
@@ -269,6 +275,7 @@ dialog::backdrop { background: rgb(17 29 49 / 42%); backdrop-filter: blur(2px); 
   main { padding-right: 25px; padding-left: 25px; }
   .page-heading { align-items: flex-start; flex-direction: column; }
   .period-filter { flex-wrap: wrap; }
+  .works-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 860px) {
@@ -311,6 +318,8 @@ dialog::backdrop { background: rgb(17 29 49 / 42%); backdrop-filter: blur(2px); 
   .summary-note { font-size: 9px; }
   .summary-icon { top: 12px; right: 11px; width: 24px; height: 24px; font-size: 14px; }
   .panel-heading { padding-right: 14px; padding-left: 14px; }
+  .works-filter-disclosure { padding-right: 14px; padding-left: 14px; }
+  .works-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   th, td { padding-right: 13px; padding-left: 13px; }
   .management-grid { grid-template-columns: 1fr; }
   .form-row { flex-direction: column; }
